@@ -1,5 +1,7 @@
 # Better RTS Formation
 
+> [NOTE] 若有反馈，请发送反馈到bugsoc@qq.com / If you have any feedback, please send it to bugsoc@qq.com
+
 > 让单位编队在数量变多后依然清楚、好管。
 
 Better RTS Formation 改善 Mindustry 的 RTS 编队工作流。它让编队更容易建立、选择和识别，适合需要同时管理多支部队、频繁切换指挥组的玩家。

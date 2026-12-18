@@ -719,28 +719,32 @@ public final class BetterRTSFormationFeature {
         boolean integerPositions = font.usesIntegerPositions();
         float oldScaleX = font.getScaleX();
         float oldScaleY = font.getScaleY();
+        float targetScale = 0.25f / Math.max(0.0001f, Scl.scl(1f));
+        if (!Float.isFinite(targetScale) || targetScale <= 0f) return;
+
         font.setUseIntegerPositions(false);
-        font.getData().setScale(0.25f / Scl.scl(1f));
+        font.getData().setScale(targetScale);
+        try {
+            for (int i = 0; i < Groups.unit.size(); i++) {
+                Unit unit = Groups.unit.index(i);
+                if (!isValidGroupUnit(unit)) continue;
 
-        for (int i = 0; i < Groups.unit.size(); i++) {
-            Unit unit = Groups.unit.index(i);
-            if (!isValidGroupUnit(unit)) continue;
+                float unitSize = Math.max(1f, unit.type.hitSize);
+                if (!drawBounds.overlaps(unit.x - unitSize / 2f, unit.y - unitSize / 2f, unitSize, unitSize)) continue;
 
-            float unitSize = Math.max(1f, unit.type.hitSize);
-            if (!drawBounds.overlaps(unit.x - unitSize / 2f, unit.y - unitSize / 2f, unitSize, unitSize)) continue;
-
-            float offset = 0f;
-            for (int groupIndex = 0; groupIndex < availableGroups; groupIndex++) {
-                if (groupMembership[groupIndex].contains(unit.id)) {
-                    offset += drawBadge(font, unit, groupIndex, offset);
+                float offset = 0f;
+                for (int groupIndex = 0; groupIndex < availableGroups; groupIndex++) {
+                    if (groupMembership[groupIndex].contains(unit.id)) {
+                        offset += drawBadge(font, unit, groupIndex, offset);
+                    }
                 }
             }
+        } finally {
+            font.getData().setScale(oldScaleX, oldScaleY);
+            font.setColor(Color.white);
+            font.setUseIntegerPositions(integerPositions);
+            Draw.reset();
         }
-
-        font.getData().setScale(oldScaleX, oldScaleY);
-        font.setColor(Color.white);
-        font.setUseIntegerPositions(integerPositions);
-        Draw.reset();
     }
 
     private static void rebuildMembership(IntSeq[] groups, int availableGroups) {
@@ -761,23 +765,25 @@ public final class BetterRTSFormationFeature {
     private static float drawBadge(Font font, Unit unit, int groupIndex, float offset) {
         String label = groupIndex == 9 ? "0" : String.valueOf(groupIndex + 1);
         GlyphLayout layout = Pools.obtain(GlyphLayout.class, GlyphLayout::new);
-        layout.setText(font, label);
+        try {
+            layout.setText(font, label);
 
-        float width = Math.max(7f, layout.width + 4f);
-        float height = Math.max(7f, layout.height + 3f);
-        float left = unit.x - unit.type.hitSize / 2f + offset;
-        float centerX = left + width / 2f;
-        float centerY = unit.y - unit.type.hitSize / 2f - height / 2f - 1f;
+            float width = Math.max(7f, layout.width + 4f);
+            float height = Math.max(7f, layout.height + 3f);
+            float left = unit.x - unit.type.hitSize / 2f + offset;
+            float centerX = left + width / 2f;
+            float centerY = unit.y - unit.type.hitSize / 2f - height / 2f - 1f;
 
-        Draw.color(Color.black);
-        Fill.rect(centerX, centerY, width + 2f, height + 2f);
-        Draw.color(groupColors[groupIndex]);
-        Fill.rect(centerX, centerY, width, height);
+            Draw.color(Color.black);
+            Fill.rect(centerX, centerY, width + 2f, height + 2f);
+            Draw.color(groupColors[groupIndex]);
+            Fill.rect(centerX, centerY, width, height);
 
-        font.setColor(Color.white);
-        font.draw(label, centerX, centerY + layout.height / 2f, 0, Align.center, false);
-        Pools.free(layout);
-
-        return width;
+            font.setColor(Color.white);
+            font.draw(label, centerX, centerY + layout.height / 2f, 0, Align.center, false);
+            return width;
+        } finally {
+            Pools.free(layout);
+        }
     }
 }
